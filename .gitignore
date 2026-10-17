@@ -1,0 +1,55 @@
+# Ambientes, bibliotecas e cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+
+# Dados da instalação: inclui hashes de senhas, PDFs, índice e coleta
+/backend/data/*
+!/backend/data/.gitkeep
+/documents/*
+!/documents/.gitkeep
+/results/*
+!/results/.gitkeep
+/backups/
+/work/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.faiss
+*.pdf
+*.csv
+*.jsonl
+
+# Credenciais e configuração privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Artefatos de execução/preparação do computador
+*.log
+/requirements-lock.txt
+/ollama-version.txt
+/modelo-utilizado.txt
+/python-version.txt
+/macos-version.txt
+/arquitetura.txt
+
+# Arquivos do sistema e editor
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/

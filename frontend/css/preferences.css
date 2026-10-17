@@ -1,0 +1,17 @@
+html[data-text-size=large] main{font-size:19px}html[data-text-size=large] main :is(p,label,input,textarea,select,button,.answer,td){font-size:19px}html[data-text-size=large] main small{font-size:16px}
+html[data-theme=dark]{color-scheme:dark;background:#17171d;color:#f5f1e8;--ink:#f5f1e8;--paper:#25252e;--yellow:#695514;--purple:#493766;--mint:#244c3c;--blue:#29435c;--pink:#643447}
+html[data-theme=dark] :is(.card p,.muted,small,.subtitle,.note,footer){color:#dfdbd3}
+html[data-theme=dark] :is(input,select,textarea,#history-search,#history-detail .card){background:#202028;color:#f5f1e8}
+html[data-theme=dark] :is(input[readonly],.empty){background:#2c2c35;color:#dfdbd3}
+html[data-theme=dark] input[type=file],html[data-theme=dark] #history-list .source:nth-child(even){background:#352b46}
+html[data-theme=dark] nav a:hover:not(.active){background:var(--mint)}
+html[data-theme=dark] .pill{background:#695514}html[data-theme=dark] .pill.ok{background:var(--mint)}
+html[data-theme=dark] :focus-visible{outline-color:#ffdb38}
+html[data-theme=dark] #notice{background:#f5f1e8;color:#17171d}
+html[data-theme=dark] .note{background:#30303a}
+
+html[data-text-size=large] nav a{font-size:17px}
+html[data-text-size=large] :is(header,footer,.sidebar-foot,.sidebar-foot p,.tag,.pill){font-size:15px}
+html[data-text-size=large] main h2{font-size:26px}
+html[data-text-size=large] main h3{font-size:22px}
+html[data-text-size=large] main :is(th,summary,.empty){font-size:17px}
