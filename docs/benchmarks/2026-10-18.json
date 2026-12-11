@@ -1,0 +1,329 @@
+{
+  "type": "technical_validation_not_TCC_quality_study",
+  "date": "2026-10-18",
+  "baseline_commit": "2853d5ff728be9549d19175c67ec188bf3e29a16",
+  "candidate_runtime": "limited-hardware-v1",
+  "hardware": {
+    "cpu": "Apple M1 Pro",
+    "ram_gib": 16,
+    "inference_accelerator": "Metal",
+    "python": "3.11.16",
+    "ollama": "0.35.0"
+  },
+  "limitations": [
+    "Only this computer; not representative of old PCs.",
+    "Sequential baseline then candidate; no randomized repetitions or significance test.",
+    "History records are synthetic software fixtures; not student results.",
+    "Inference uses real local llama3.2:3b and a private copy of a 2-document/5-chunk corpus.",
+    "Inference limited to 64 generated tokens; candidate prompt batch 128; baseline implicit Ollama batch.",
+    "RAM metrics are RSS samples; no exclusive physical RAM or VRAM measurement.",
+    "Network was not physically disconnected.",
+    "First inference runs are not directly comparable due to loading/caches."
+  ],
+  "embeddings": {
+    "baseline": {
+      "python": "3.11.16",
+      "machine": "arm64",
+      "measurements": [
+        {
+          "iteration": 1,
+          "seconds": 6.533317334018648,
+          "backend_peak_mb": 28.875,
+          "backend_baseline_mb": 18.203125,
+          "backend_with_encoder_peak_mb": 498.796875,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "ollama_scan_limited": true
+        },
+        {
+          "iteration": 2,
+          "seconds": 4.157594540971331,
+          "backend_peak_mb": 28.921875,
+          "backend_baseline_mb": 28.890625,
+          "backend_with_encoder_peak_mb": 500.0625,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "ollama_scan_limited": true
+        },
+        {
+          "iteration": 3,
+          "seconds": 4.821691125049256,
+          "backend_peak_mb": 24.09375,
+          "backend_baseline_mb": 24.015625,
+          "backend_with_encoder_peak_mb": 454.421875,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "ollama_scan_limited": true
+        }
+      ]
+    },
+    "candidate": {
+      "python": "3.11.16",
+      "machine": "arm64",
+      "measurements": [
+        {
+          "iteration": 1,
+          "seconds": 5.664501792052761,
+          "backend_peak_mb": 41.40625,
+          "backend_baseline_mb": 32.34375,
+          "backend_with_encoder_peak_mb": 496.796875,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "process_discovery_ms": 1000,
+          "ollama_scan_limited": true,
+          "embedding_cache_hits": 0,
+          "embedding_cache_misses": 1,
+          "embedding_cache_enabled": true,
+          "embedding_cache_snapshot_known": true
+        },
+        {
+          "iteration": 2,
+          "seconds": 0.002169208019040525,
+          "backend_peak_mb": 32.453125,
+          "backend_baseline_mb": 32.21875,
+          "backend_with_encoder_peak_mb": 32.453125,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "process_discovery_ms": 1000,
+          "ollama_scan_limited": true,
+          "embedding_cache_hits": 1,
+          "embedding_cache_misses": 0,
+          "embedding_cache_enabled": true,
+          "embedding_cache_snapshot_known": true
+        },
+        {
+          "iteration": 3,
+          "seconds": 0.0013639589305967093,
+          "backend_peak_mb": 32.53125,
+          "backend_baseline_mb": 32.484375,
+          "backend_with_encoder_peak_mb": 32.53125,
+          "encoder_memory_limited": false,
+          "ollama_peak_mb": null,
+          "memory_sample_ms": 100,
+          "process_discovery_ms": 1000,
+          "ollama_scan_limited": true,
+          "embedding_cache_hits": 1,
+          "embedding_cache_misses": 0,
+          "embedding_cache_enabled": true,
+          "embedding_cache_snapshot_known": true
+        }
+      ]
+    }
+  },
+  "history": {
+    "baseline": {
+      "fixture": "1000 synthetic software records; not scientific results",
+      "wall_seconds": 0.12637991597875953,
+      "cpu_seconds": 0.11900900000000003,
+      "payload_bytes": 11353780,
+      "backend_peak_mb": 116.046875,
+      "backend_baseline_mb": 54.9375,
+      "backend_with_encoder_peak_mb": 116.046875,
+      "encoder_memory_limited": false,
+      "ollama_peak_mb": null,
+      "memory_sample_ms": 100,
+      "ollama_scan_limited": true
+    },
+    "candidate": {
+      "fixture": "1000 synthetic software records; not scientific results",
+      "wall_seconds": 0.01670704095158726,
+      "cpu_seconds": 0.01669100000000001,
+      "payload_bytes": 4042,
+      "backend_peak_mb": 45.765625,
+      "backend_baseline_mb": 44.9375,
+      "backend_with_encoder_peak_mb": 45.765625,
+      "encoder_memory_limited": false,
+      "ollama_peak_mb": null,
+      "memory_sample_ms": 100,
+      "process_discovery_ms": 1000,
+      "ollama_scan_limited": true
+    }
+  },
+  "inference": {
+    "baseline": {
+      "settings": {
+        "model": "llama3.2:3b",
+        "embedding": "sentence-transformers/all-MiniLM-L6-v2",
+        "chunk_size": 350,
+        "overlap": 60,
+        "top_k": 3,
+        "temperature": 0.1,
+        "max_tokens": 64,
+        "seed": 42,
+        "num_ctx": 8192
+      },
+      "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "measurements": [
+        {
+          "mode": "sem_rag",
+          "total_seconds": 4.958356749964878,
+          "generation_seconds": 1.829653,
+          "retrieval_seconds": 0,
+          "ttft_seconds": 3.0991057089995593,
+          "tokens": 64,
+          "tokens_per_second": 34.979310284518434,
+          "backend_peak_mb": 54.0,
+          "backend_with_encoder_peak_mb": 54.0,
+          "ollama_peak_mb": 30.65625,
+          "embedding_cache_hits": null,
+          "embedding_cache_misses": null,
+          "runtime_revision": null,
+          "load_seconds": 2.826220166,
+          "first_visible_callback_seconds": null,
+          "wall_seconds": 5.015536500024609
+        },
+        {
+          "mode": "sem_rag",
+          "total_seconds": 1.5860129171051085,
+          "generation_seconds": 1.518212,
+          "retrieval_seconds": 0,
+          "ttft_seconds": 0.042625124915502965,
+          "tokens": 64,
+          "tokens_per_second": 42.15485057422811,
+          "backend_peak_mb": 37.34375,
+          "backend_with_encoder_peak_mb": 37.34375,
+          "ollama_peak_mb": 25.046875,
+          "embedding_cache_hits": null,
+          "embedding_cache_misses": null,
+          "runtime_revision": null,
+          "load_seconds": 0.00183575,
+          "first_visible_callback_seconds": null,
+          "wall_seconds": 1.5995589999947697
+        },
+        {
+          "mode": "com_rag",
+          "total_seconds": 10.083377209026366,
+          "generation_seconds": 1.258038,
+          "retrieval_seconds": 5.48863124998752,
+          "ttft_seconds": 3.3070760410046205,
+          "tokens": 58,
+          "tokens_per_second": 46.103535823242225,
+          "backend_peak_mb": 76.3125,
+          "backend_with_encoder_peak_mb": 512.984375,
+          "ollama_peak_mb": 27.25,
+          "embedding_cache_hits": null,
+          "embedding_cache_misses": null,
+          "runtime_revision": null,
+          "load_seconds": 0.001403625,
+          "first_visible_callback_seconds": null,
+          "wall_seconds": 10.091817250009626
+        },
+        {
+          "mode": "com_rag",
+          "total_seconds": 5.508951249998063,
+          "generation_seconds": 1.201051,
+          "retrieval_seconds": 4.229685915983282,
+          "ttft_seconds": 0.04290012503042817,
+          "tokens": 58,
+          "tokens_per_second": 48.29103843217315,
+          "backend_peak_mb": 70.71875,
+          "backend_with_encoder_peak_mb": 543.953125,
+          "ollama_peak_mb": 26.796875,
+          "embedding_cache_hits": null,
+          "embedding_cache_misses": null,
+          "runtime_revision": null,
+          "load_seconds": 0.001238083,
+          "first_visible_callback_seconds": null,
+          "wall_seconds": 5.517031499999575
+        }
+      ]
+    },
+    "candidate": {
+      "settings": {
+        "model": "llama3.2:3b",
+        "embedding": "sentence-transformers/all-MiniLM-L6-v2",
+        "chunk_size": 350,
+        "overlap": 60,
+        "top_k": 3,
+        "temperature": 0.1,
+        "max_tokens": 64,
+        "seed": 42,
+        "num_ctx": 8192,
+        "embedding_cache": true,
+        "ollama_keep_alive_seconds": 300,
+        "num_thread": 0,
+        "num_batch": 128
+      },
+      "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "measurements": [
+        {
+          "mode": "sem_rag",
+          "total_seconds": 3.7619860839331523,
+          "generation_seconds": 1.64428,
+          "retrieval_seconds": 0,
+          "ttft_seconds": 2.0920604169368744,
+          "tokens": 64,
+          "tokens_per_second": 38.92281120003892,
+          "backend_peak_mb": 68.515625,
+          "backend_with_encoder_peak_mb": 68.515625,
+          "ollama_peak_mb": 29.78125,
+          "embedding_cache_hits": 0,
+          "embedding_cache_misses": 0,
+          "runtime_revision": "limited-hardware-v1",
+          "load_seconds": 1.872548541,
+          "first_visible_callback_seconds": 2.1493722499581054,
+          "wall_seconds": 3.830191000015475
+        },
+        {
+          "mode": "sem_rag",
+          "total_seconds": 1.398563916911371,
+          "generation_seconds": 1.348823,
+          "retrieval_seconds": 0,
+          "ttft_seconds": 0.031159834004938602,
+          "tokens": 64,
+          "tokens_per_second": 47.4487757103786,
+          "backend_peak_mb": 50.9375,
+          "backend_with_encoder_peak_mb": 50.9375,
+          "ollama_peak_mb": 24.921875,
+          "embedding_cache_hits": 0,
+          "embedding_cache_misses": 0,
+          "runtime_revision": "limited-hardware-v1",
+          "load_seconds": 0.001501792,
+          "first_visible_callback_seconds": 0.04588779096957296,
+          "wall_seconds": 1.4052695409627631
+        },
+        {
+          "mode": "com_rag",
+          "total_seconds": 9.835121750016697,
+          "generation_seconds": 1.447282,
+          "retrieval_seconds": 5.196977999992669,
+          "ttft_seconds": 3.1693122499855235,
+          "tokens": 58,
+          "tokens_per_second": 40.075120121717816,
+          "backend_peak_mb": 52.234375,
+          "backend_with_encoder_peak_mb": 504.015625,
+          "ollama_peak_mb": 24.9375,
+          "embedding_cache_hits": 0,
+          "embedding_cache_misses": 1,
+          "runtime_revision": "limited-hardware-v1",
+          "load_seconds": 0.001998,
+          "first_visible_callback_seconds": 8.377787083038129,
+          "wall_seconds": 9.839217625092715
+        },
+        {
+          "mode": "com_rag",
+          "total_seconds": 1.530955000082031,
+          "generation_seconds": 1.481363,
+          "retrieval_seconds": 0.0017094590002670884,
+          "ttft_seconds": 0.027908500051125884,
+          "tokens": 58,
+          "tokens_per_second": 39.15313127167345,
+          "backend_peak_mb": 52.453125,
+          "backend_with_encoder_peak_mb": 52.453125,
+          "ollama_peak_mb": 23.46875,
+          "embedding_cache_hits": 1,
+          "embedding_cache_misses": 0,
+          "runtime_revision": "limited-hardware-v1",
+          "load_seconds": 0.001348375,
+          "first_visible_callback_seconds": 0.04159066698048264,
+          "wall_seconds": 1.5349575829459354
+        }
+      ]
+    }
+  }
+}

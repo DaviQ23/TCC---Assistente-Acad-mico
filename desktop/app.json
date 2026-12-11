@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0-piloto",
+  "model": "llama3.2:1b",
+  "profile": "economico-experimental",
+  "note": "Modelo menor ainda requer validação de qualidade e desempenho no computador alvo."
+}

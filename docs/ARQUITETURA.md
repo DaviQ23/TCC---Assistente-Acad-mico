@@ -97,3 +97,14 @@ Modelo/digest, parâmetros, hardware, corpus/fingerprint, quantidade de document
 - Uma instância, um worker. A exclusão mútua é interna à instância; não execute dois servidores sobre a mesma pasta de dados.
 
 Nenhuma conclusão sobre viabilidade, superioridade do RAG ou desempenho é presumida nesta documentação.
+
+
+## Revisão de otimização
+
+Na revisão `limited-hardware-v1`, há cache limitado de vetores, retenção limitada do índice, histórico paginado, projeções de resultados e CSV incremental. O encoder permanece em subprocesso, encerrado após o cálculo. O snapshot do modelo passa a integrar o fingerprint; reprocessar a base uma vez é necessário na migração.
+
+O Ollama recebe `num_batch=128` por padrão e residência configurável (300 segundos inicialmente). `num_thread=0` não envia uma restrição de threads. Os valores já configurados de contexto/modelo/chunking não são substituídos automaticamente. O frontend recebe o texto progressivamente, mas `ttft_seconds` continua medindo a requisição Ollama, e não o primeiro texto pintado no navegador.
+
+A amostragem RSS continua nominalmente em 100 ms; a descoberta dos processos Ollama passa a 1000 ms, com descobertas inicial/final. Processos muito breves e picos entre amostras podem ser perdidos. Compare revisões separadamente e leia os flags de limitação de leitura.
+
+Consulte [OTIMIZACAO.md](OTIMIZACAO.md) para métricas, cache, perfis, tradeoffs e medições reais limitadas ao computador utilizado.

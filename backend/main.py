@@ -3,8 +3,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 import psutil, httpx
-from fastapi import FastAPI, UploadFile, File, HTTPException, Request, Depends
-from fastapi.responses import FileResponse, Response, JSONResponse
+from fastapi import FastAPI, UploadFile, File, HTTPException, Request, Depends, Query
+from fastapi.responses import FileResponse, Response, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
@@ -66,6 +66,30 @@ def logout(request: Request):
 def history():
     return [auth.student_record(r) for r in storage.all_records("experiments")[::-1]]
 
+@app.get('/api/history/page')
+def history_page(offset:int=Query(default=0,ge=0),limit:int=Query(default=10,ge=1,le=50),
+                 search:str=Query(default='',max_length=6000),mode:Literal['','com_rag','sem_rag']=''):
+    return storage.history_page(offset,limit,search,mode)
+
+@app.get('/api/history/{ident}')
+def history_detail(ident:str,request:Request):
+    record=storage.get('experiments',ident)
+    if record is None:raise HTTPException(404,'Execução inexistente')
+    if auth.is_admin(request):
+        record['evaluation']=storage.get('evaluations',ident)
+        return record
+    return auth.student_record(record)
+
+@app.get('/api/results/summary',dependencies=[Depends(auth.require_admin)])
+def results_summary():return storage.results_summary()
+
+@app.get('/api/experiments/{ident}',dependencies=[Depends(auth.require_admin)])
+def experiment_detail(ident:str):
+    record=storage.get('experiments',ident)
+    if record is None:raise HTTPException(404,'Execução inexistente')
+    record['evaluation']=storage.get('evaluations',ident)
+    return record
+
 @app.get("/api/status")
 def status():
     s=settings();o=ollama.status()
@@ -75,6 +99,11 @@ def status():
 def config():
     return {"settings":settings().model_dump(),"hardware":{"cpu":platform.processor() or platform.machine(),"cores":psutil.cpu_count(),
             "ram_gb":round(psutil.virtual_memory().total/1024**3,2),"os":platform.platform(),"python":sys.version.split()[0]},"ollama":ollama.status()}
+@app.get("/api/resources", dependencies=[Depends(auth.require_admin)])
+def resources():
+    from .resources import monitor
+    return monitor.snapshot()
+
 @app.put("/api/config", dependencies=[Depends(auth.require_admin)])
 def update_config(s:Settings):
     with exclusive(): storage.save("settings","current",s.model_dump())
@@ -87,16 +116,26 @@ def upload(file:UploadFile=File(...)):
         if len(documents())>=5: raise ValueError("Limite de 5 documentos")
         name=Path((file.filename or "documento.pdf").replace("\\","/")).name
         if not name.lower().endswith(".pdf"): raise ValueError("Selecione um arquivo PDF")
-        content=file.file.read(20*1024*1024+1)
-        if len(content)>20*1024*1024: raise ValueError("Limite de 20 MB por PDF")
-        if not content.startswith(b"%PDF-"): raise ValueError("Arquivo PDF inválido")
-        sha=hashlib.sha256(content).hexdigest()
-        if any(d["sha256"]==sha for d in documents()): raise ValueError("Este PDF já foi adicionado")
-        ident=str(uuid.uuid4());path=DOCUMENTS/(ident+".pdf");path.write_bytes(content)
-        try: pages=load_pages(path)
+        ident=str(uuid.uuid4());path=DOCUMENTS/(ident+".pdf")
+        size=0;digest=hashlib.sha256();prefix=b''
+        try:
+            with path.open('wb') as output:
+                while chunk:=file.file.read(64*1024):
+                    size+=len(chunk)
+                    if size>20*1024*1024:raise ValueError("Limite de 20 MB por PDF")
+                    if not prefix:
+                        prefix=chunk[:5]
+                        if prefix!=b'%PDF-':raise ValueError("Arquivo PDF inválido")
+                    digest.update(chunk);output.write(chunk)
+            if not size:raise ValueError("Arquivo PDF inválido")
+            sha=digest.hexdigest()
+            if any(d["sha256"]==sha for d in documents()):raise ValueError("Este PDF já foi adicionado")
+            pages=load_pages(path)
         except Exception as exc:
-            path.unlink(missing_ok=True);raise ValueError(f"Não foi possível ler o PDF: {exc}") from exc
-        doc={"id":ident,"name":name,"pages":len(pages),"empty_pages":sum(not p["text"].strip() for p in pages),"bytes":len(content),"sha256":sha}
+            path.unlink(missing_ok=True)
+            if isinstance(exc,ValueError):raise
+            raise ValueError(f"Não foi possível ler o PDF: {exc}") from exc
+        doc={"id":ident,"name":name,"pages":len(pages),"empty_pages":sum(not p["text"].strip() for p in pages),"bytes":size,"sha256":sha}
         storage.save("documents",ident,doc);return doc
 @app.delete("/api/documents/{ident}")
 def remove_document(ident:str):
@@ -105,8 +144,8 @@ def remove_document(ident:str):
         (DOCUMENTS/(ident+".pdf")).unlink(missing_ok=True);storage.delete("documents",ident)
     return {"ok":True}
 @app.post("/api/documents/process")
-def process():
-    with exclusive(): return retriever.process(settings())
+def process(force:bool=False):
+    with exclusive(): return retriever.process(settings(),force=True) if force else retriever.process(settings())
 class ExperimentInput(BaseModel):
     question:str=Field(min_length=5,max_length=6000)
     mode:Literal["com_rag","sem_rag"]
@@ -120,12 +159,21 @@ def experiment(body:ExperimentInput,request:Request):
     with exclusive():
         record=run(body.question.strip(),body.mode,settings(),body.pair_id,body.question_id,body.connectivity,body.browser_online,body.connectivity_note)
         return record if auth.is_admin(request) else auth.student_record(record)
+@app.post('/api/experiment/stream')
+def experiment_stream(body:ExperimentInput,request:Request):
+    from .experiments.streaming import events
+    if lock.locked():raise HTTPException(409,'Outra operação está em execução. Aguarde.')
+    def execute(on_token):
+        with exclusive():
+            return run(body.question.strip(),body.mode,settings(),body.pair_id,body.question_id,
+                       body.connectivity,body.browser_online,body.connectivity_note,on_token=on_token)
+    return StreamingResponse(events(execute,lambda record:record if auth.is_admin(request) else auth.student_record(record)),
+                             media_type='application/x-ndjson',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
+
 @app.get("/api/experiments", dependencies=[Depends(auth.require_admin)])
 @app.get("/api/results", dependencies=[Depends(auth.require_admin)])
 def experiments():
-    records=storage.all_records("experiments")
-    for r in records: r["evaluation"]=storage.get("evaluations",r["id"])
-    return records[::-1]
+    return list(storage.iter_experiments())
 @app.delete("/api/experiments/{ident}", dependencies=[Depends(auth.require_admin)])
 def remove_experiment(ident:str):
     with exclusive():
@@ -166,16 +214,18 @@ def edit_question(ident:str,q:Question):
 def remove_question(ident:str): storage.delete("questions",ident);return {"ok":True}
 @app.get("/api/results/export", dependencies=[Depends(auth.require_admin)])
 def export():
-    fields=["id","date","pair_id","connectivity","browser_online","connectivity_note","top_k","question","mode","model","model_digest","total_seconds","generation_seconds","retrieval_seconds","ttft_seconds","tokens","tokens_per_second","backend_peak_mb","backend_with_encoder_peak_mb","encoder_memory_limited","encoder_revision","embedding_execution","ollama_peak_mb","documents","chunks","corpus_fingerprint","answer","settings","sources","evaluation"]
+    fields=["id","date","pair_id","connectivity","browser_online","connectivity_note","top_k","question","mode","model","model_digest","total_seconds","generation_seconds","llm_request_seconds","load_seconds","prompt_tokens","retrieval_seconds","ttft_seconds","tokens","tokens_per_second","backend_peak_mb","backend_with_encoder_peak_mb","encoder_memory_limited","encoder_revision","embedding_execution","runtime_revision","app_version","cpu_only","embedding_cache_hits","embedding_cache_misses","embedding_cache_enabled","embedding_cache_snapshot_known","embedding_cache_error","process_discovery_ms","ollama_peak_mb","documents","chunks","corpus_fingerprint","answer","settings","sources","evaluation"]
     import json
-    stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
-    for row in experiments():
-        data={k:row.get(k) for k in fields}
-        for k,v in data.items():
-            if isinstance(v,(dict,list)): data[k]=json.dumps(v,ensure_ascii=False)
-            elif isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")): data[k]="'"+v
-        writer.writerow(data)
-    return Response("\ufeff"+stream.getvalue(),media_type="text/csv; charset=utf-8",headers={"Content-Disposition":"attachment; filename=resultados.csv"})
+    def rows():
+        stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=fields)
+        writer.writeheader();yield "\ufeff"+stream.getvalue()
+        for row in storage.iter_experiments():
+            data={k:row.get(k) for k in fields}
+            for k,v in data.items():
+                if isinstance(v,(dict,list)):data[k]=json.dumps(v,ensure_ascii=False)
+                elif isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")):data[k]="'"+v
+            stream.seek(0);stream.truncate(0);writer.writerow(data);yield stream.getvalue()
+    return StreamingResponse(rows(),media_type="text/csv; charset=utf-8",headers={"Content-Disposition":"attachment; filename=resultados.csv"})
 from .seed import initialize
 initialize()
 app.mount("/static",StaticFiles(directory=ROOT/"frontend"),name="static")

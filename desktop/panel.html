@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iniciar · Assistente Acadêmico Local</title><link rel="stylesheet" href="/panel.css"><script defer src="/panel.js"></script></head>
+<body><main><span class="label">APLICATIVO LOCAL · PREPARAÇÃO</span><h1>Assistente<br>Acadêmico Local.</h1>
+<p>Prepare uma vez. Depois, use o assistente sem internet.</p>
+<section aria-live="polite"><h2 id="message">Conectando ao iniciador…</h2><p id="error" role="alert"></p><p id="hardware"></p><p id="warning"></p><p id="model"></p></section>
+<div class="actions"><a id="open" class="button" href="http://127.0.0.1:8000" hidden>Abrir assistente ↗</a><button id="start">Tentar iniciar offline</button><button id="prepare">Preparar com internet</button></div>
+<p>O download inclui os modelos de linguagem e de embeddings. Nenhum documento ou pergunta é enviado. No pacote completo, os modelos já estão incluídos.</p>
+<section id="admin" hidden><h2>Primeira configuração do grupo</h2><p>Crie a senha de Administração antes de entregar o computador aos alunos. Ela permanece apenas nesta instalação.</p><form id="admin-form"><label>Senha administrativa (mínimo de 12 caracteres)<input id="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label><label>Confirme a senha<input id="confirmation" type="password" autocomplete="new-password" required></label><button>Salvar senha</button></form></section>
+<details><summary>Diagnóstico da instalação</summary><p id="logs-path"></p><button id="diagnostic">Mostrar registros técnicos</button><pre id="log"></pre></details>
+<button id="shutdown" class="danger">Encerrar aplicativo e liberar recursos</button><p class="small">Fechar esta aba não encerra os serviços. Use o botão acima ao terminar.</p>
+</main></body></html>

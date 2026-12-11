@@ -1,6 +1,5 @@
 """Testes de software com dependências de IA substituídas; não são resultados científicos."""
 import os, tempfile, io, json
-os.environ['ACADEMIC_DATA_DIR']=tempfile.mkdtemp(prefix='academic-tests-')
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -47,7 +46,7 @@ def test_full_storage_rag_evaluation_export(monkeypatch):
     auth.configure('test-only-password-1234')
     assert client.post('/api/auth/login',json={'password':'test-only-password-1234'}).status_code==200
     # FAISS/pypdf/persistence are real; encoder and generation are isolated test doubles.
-    def encode(texts, model): return np.tile(np.array([[1.,0.,0.]],dtype='float32'),(len(texts),1))
+    def encode(texts, model, **kwargs): return np.tile(np.array([[1.,0.,0.]],dtype='float32'),(len(texts),1))
     monkeypatch.setattr(retriever,'encode',encode)
     monkeypatch.setattr(experiment,'status',lambda:{'models':[{'name':'llama3.2:3b','digest':'test-only'}]})
     monkeypatch.setattr(experiment,'generate',lambda *args:{'answer':'SOFTWARE TEST ONLY','generation_seconds':None,'ttft_seconds':None,'tokens':None,'tokens_per_second':None})
@@ -87,11 +86,11 @@ def test_ollama_stream_records_only_reported_metrics(monkeypatch):
     @contextmanager
     def stream(method,url,**kwargs):
         assert url=='http://127.0.0.1:11434/api/chat'
-        assert kwargs['trust_env'] is False
+        assert ollama.client().trust_env is False
         events=[{'message':{'content':'Resposta '}},{'message':{'content':'local.'}},
                 {'done':True,'eval_count':4,'eval_duration':2_000_000_000}]
         yield httpx.Response(200,content='\n'.join(json.dumps(e) for e in events),request=httpx.Request(method,url))
-    monkeypatch.setattr(ollama.httpx,'stream',stream)
+    monkeypatch.setattr(ollama.client(),'stream',stream)
     result=ollama.generate('Pergunta científica válida',[],Settings())
     assert result['answer']=='Resposta local.'
     assert result['generation_seconds']==2 and result['tokens_per_second']==2
@@ -105,6 +104,6 @@ def test_incomplete_stream_rejected(monkeypatch):
     @contextmanager
     def stream(method,url,**kwargs):
         yield httpx.Response(200,content='{"message":{"content":"partial"}}',request=httpx.Request(method,url))
-    monkeypatch.setattr(ollama.httpx,'stream',stream)
+    monkeypatch.setattr(ollama.client(),'stream',stream)
     with pytest.raises(ValueError,match='concluiu'):
         ollama.generate('Pergunta científica válida',[],Settings())

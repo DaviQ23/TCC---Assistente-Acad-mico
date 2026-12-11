@@ -26,3 +26,6 @@ Também é necessário conferir no navegador as preferências, navegação, aber
 - Conferir CSV, campos nulos/limitações de amostragem e persistência após reiniciar.
 
 Falhas, tempos e conclusões devem ser preenchidos pelo pesquisador a partir dessas execuções reais.
+
+
+A revisão de otimização acrescenta testes de cache/invalidação, banco inacessível/corrompido, fechamento de conexões, paginação e projeções, descoberta de processos, entrega incremental, cancelamento e restrições de parâmetros. As medições técnicas locais e suas limitações estão em [docs/OTIMIZACAO.md](docs/OTIMIZACAO.md).

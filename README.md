@@ -8,6 +8,8 @@ A aplicação permite fazer perguntas científicas, consultar trechos de PDFs e 
 
 Após a preparação inicial, o site, a geração de respostas, os embeddings, o índice e o armazenamento funcionam no próprio computador. Não há integração com APIs externas de geração ou embeddings.
 
+Veja também a [revisão de otimização, medições e perfis de recursos](docs/OTIMIZACAO.md). As medições dessa revisão não garantem o mesmo desempenho em máquinas antigas.
+
 ## Como funciona
 
 ```text
@@ -28,6 +30,8 @@ Navegador: http://localhost:8000
                                   ▼
                          SQLite local / CSV
 ```
+
+A resposta começa a aparecer enquanto o Ollama gera o texto; só execuções concluídas são registradas.
 
 O FastAPI serve o frontend e a API. **Não é necessário Node.js, Firebase ou um servidor separado para o frontend.** O Ollama é um segundo processo local e precisa estar em execução.
 
@@ -189,7 +193,7 @@ O histórico exibe registros da instalação inteira. Não insira dados pessoais
 
 1. Abra **Administração** e entre com a senha definida no computador.
 2. Os submenus **Resultados**, **Configurações técnicas** e **Banco de Perguntas** ficam disponíveis. Clique em Administração para recolher ou expandir o submenu.
-3. Em **Configurações técnicas**, defina modelo, chunking, Top-K, temperatura, limite de geração, seed e contexto. Registre também a condição de conectividade e como ela foi verificada.
+3. Em **Configurações técnicas**, defina modelo, chunking, Top-K, temperatura, limite de geração, seed e contexto. Há perfis sugeridos para pouca RAM e respostas consecutivas, além de cache de embeddings, residência da LLM, threads e lote. Confira os valores e salve antes de aplicar; mudanças de chunking exigem reprocessamento. Registre também a condição de conectividade e como ela foi verificada.
 4. No **Banco de Perguntas**, adapte as 15 perguntas iniciais (5 factuais, 5 de síntese, 5 interpretativas) aos artigos. Preencha respostas esperadas e referências; essas informações não são enviadas à LLM.
 5. Execute perguntas idênticas nas duas condições, mantendo os mesmos parâmetros e corpus. Use repetições e alterne a ordem conforme seu protocolo.
 6. Em **Resultados**, use **Visualizar**: a resposta e as métricas abrem abaixo da linha escolhida. A avaliação humana também abre junto dessa resposta.
@@ -237,7 +241,7 @@ prepare_models.py         preparação inicial dos embeddings
 run.sh / run.bat           iniciar backend e frontend
 ```
 
-Dados operacionais ficam em `backend/data/`: SQLite, PDFs originais, índice FAISS e chunks. O SQLite também contém a credencial administrativa em forma de hash. Essa pasta, modelos, ambientes virtuais, backups e exportações não são publicados no Git.
+Dados operacionais ficam em `backend/data/`: SQLite, PDFs originais, índice FAISS, chunks e cache local de embeddings. O cache evita recalcular vetores idênticos; pode ser desativado na administração para medições sem reaproveitamento. Registre cache frio/preenchido e revisão do runtime ao analisar o CSV. O SQLite também contém a credencial administrativa em forma de hash. Essa pasta, modelos, ambientes virtuais, backups e exportações não são publicados no Git.
 
 Para backup, encerre o backend e copie a pasta inteira `backend/data/` para um local seguro. Ela não tem criptografia própria. `ACADEMIC_DATA_DIR` permite escolher outro diretório de dados; proteja-o da mesma forma.
 
@@ -292,9 +296,16 @@ Mantenha uma única instância com `--workers 1`. Mudar a porta também exige re
 ## Documentação complementar
 
 - [Guia para macOS](README_MACOS.md)
+- [Otimização, perfis e benchmarks locais](docs/OTIMIZACAO.md)
 - [Arquitetura, métricas e limites metodológicos](docs/ARQUITETURA.md)
 - [Rotas da API e permissões](docs/API.md)
 - [Administração e senha](ADMINISTRACAO.md)
 - [Protocolo de validação offline](PROTOCOLO_OFFLINE.md)
 
 O desempenho e a qualidade devem ser avaliados no computador e no corpus efetivamente utilizados pelo grupo.
+
+## Aplicativo Windows — instalação para o piloto
+
+A preparação do instalador e do pacote offline está em [desktop/README.md](desktop/README.md). No Windows do grupo, extraia o projeto e execute `desktop/windows/PREPARAR_WINDOWS.cmd`. Essa etapa baixa as ferramentas de construção e gera o instalador com modelos. O computador dos alunos recebe apenas o pacote final.
+
+O instalador Windows ainda precisa ser compilado e validado nesse sistema. Use a [ficha de validação](desktop/VALIDACAO_WINDOWS.md) antes de distribuir. A interface atual e a base de desenvolvimento são preservadas; o aplicativo usa uma base separada e um perfil inicial econômico.

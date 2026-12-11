@@ -41,3 +41,14 @@ Configurações técnicas ficam em Administração → Configurações técnicas
 
 ## Banco de Perguntas
 Disponível em Administração → Banco de Perguntas. Listar, cadastrar, editar e excluir perguntas pela API exige sessão administrativa. A seleção do banco no Experimento aparece apenas aos administradores; alunos digitam suas perguntas diretamente. Os cadastros existentes foram preservados.
+
+
+## Controles de recursos
+Configurações técnicas inclui perfis sugeridos para pouca RAM ou respostas consecutivas, cache de embeddings, tempo de residência da LLM, threads e lote. Os botões apenas preenchem o formulário: revise e salve. Mudar chunking exige reprocessamento. Cache e revisão de runtime ficam registrados nas novas execuções; consulte [docs/OTIMIZACAO.md](docs/OTIMIZACAO.md).
+
+
+## Consumo atual nas configurações técnicas
+
+O painel **Consumo atual do assistente** mostra RAM (RSS somado), CPU dos processos, CPU do computador e RAM disponível. A tabela separa API, encoder, Ollama e iniciador. Atualiza a cada dois segundos, pausando ao sair da seção ou ocultar a aba. A primeira leitura de CPU aguarda a segunda amostra. Leituras parciais são identificadas.
+
+A CPU corresponde à capacidade total dos processadores lógicos (0–100%). A soma de RSS pode contar memória compartilhada mais de uma vez; não é memória física exclusiva. O navegador e a memória de GPU não entram nessa soma. Ollama inclui todas as instâncias locais detectadas. O painel é exclusivo da administração e não grava leituras na coleta; os resultados mantêm as métricas de cada execução.

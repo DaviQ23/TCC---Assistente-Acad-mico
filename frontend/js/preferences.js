@@ -12,6 +12,7 @@ const english={
 'Corpus científico':'Scientific corpus','Adicione de 1 a 5 artigos em PDF com texto selecionável. Os documentos permanecem neste computador.':'Add 1 to 5 PDF papers with selectable text. Documents remain on this computer.','Documentos':'Documents','Páginas':'Pages','Chunks no índice':'Indexed chunks','Índice':'Index','Adicionar documentos':'Add documents','Arquivos PDF · até 20 MB por arquivo':'PDF files · up to 20 MB per file','Enviar PDFs':'Upload PDFs','Processar base e criar índice':'Process corpus and create index','Documentos adicionados':'Uploaded documents','Documento':'Document','Tamanho':'Size','Ação':'Action','Remover':'Remove','Nenhum documento adicionado.':'No documents uploaded.',
 'Acesso restrito':'Restricted access','Área reservada aos administradores do grupo.':'Area reserved for the group’s administrators.','Senha do grupo':'Group password','Entrar':'Sign in','Sem autenticação, resultados e métricas permanecem bloqueados.':'Results and metrics require authentication.','Acesso do grupo':'Group access','Você está conectado como administrador.':'You are signed in as an administrator.','Dados da pesquisa':'Research data','Abrir resultados':'Open results','Sair da administração':'Sign out','Saia desta sessão antes de disponibilizar este navegador aos alunos.':'Sign out before making this browser available to students.'
 };
+Object.assign(english,{"Consumo atual do assistente": "Current assistant resource usage", "Aguardando medição…": "Waiting for a measurement…", "RAM dos processos (RSS)": "Process RAM (RSS)", "CPU dos processos": "Process CPU", "CPU do computador": "Computer CPU", "RAM disponível no computador": "Available computer RAM", "Componente": "Component", "RAM atual (MiB)": "Current RAM (MiB)", "CPU atual (%)": "Current CPU (%)", "API local": "Local API", "Embeddings (quando ativo)": "Embeddings (when active)", "Ollama (instâncias locais)": "Ollama (local instances)", "Iniciador (quando ativo)": "Launcher (when active)", "Leitura parcial: alguns processos não puderam ser consultados.": "Partial measurement: some processes could not be read.", "A CPU precisa de duas leituras consecutivas; novos processos entram na próxima atualização.": "CPU requires two consecutive measurements; new processes are included in the next update.", "Não foi possível atualizar o consumo. Tentando novamente…": "Could not update resource usage. Retrying…", "Este painel mostra o consumo atual. As métricas de cada experimento continuam registradas nos resultados.": "This panel shows current usage. Per-experiment metrics remain recorded in results.", "Atualiza a cada 2 segundos enquanto esta seção estiver visível. CPU: percentual da capacidade total dos processadores lógicos, de 0 a 100%. RAM: soma de RSS, que pode contar memória compartilhada mais de uma vez. Não inclui o navegador nem memória de GPU. Ollama inclui todas as instâncias locais detectadas.": "Updates every 2 seconds while this section is visible. CPU: percentage of total logical processor capacity, from 0 to 100%. RAM: summed RSS, which can count shared memory more than once. Excludes the browser and GPU memory. Ollama includes all detected local instances."});
 Object.assign(english,{
 '🟡 Conexão limitada':'🟡 Limited connection','🔴 Sem internet':'🔴 Offline','🟢 Preparação/Internet disponível':'🟢 Preparation / Internet available','Não criado / desatualizado':'Not created / outdated',
 'Instrumento de coleta':'Research instrument','15 perguntas iniciais: 5 factuais, 5 de síntese e 5 interpretativas. Adapte-as aos documentos e preencha as referências antes da coleta.':'15 initial questions: 5 factual, 5 synthesis and 5 interpretive. Adapt them to your documents and complete references before data collection.',
@@ -25,17 +26,35 @@ function translateText(key){
  return key;
 }
 const originals=new WeakMap();
-function translateInterface(){
- document.querySelectorAll("option:not([value])").forEach(option=>option.setAttribute("value",option.textContent));
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
- while(node=walker.nextNode()){
-  if(node.parentElement.closest('script,style,textarea,.answer,[data-original-content]'))continue;
-  const old=originals.get(node);const current=node.textContent;
+const translationObserver=new MutationObserver(records=>{
+ translationObserver.disconnect();
+ try{
+  const roots=new Set();
+  for(const mutation of records){
+   if(mutation.type==='characterData')roots.add(mutation.target);
+   else for(const node of mutation.addedNodes)roots.add(node);
+  }
+  for(const root of roots)if(root.isConnected)translateInterface(root);
+ }finally{observeTranslations();}
+});
+function observeTranslations(){translationObserver.observe(document.body,{subtree:true,childList:true,characterData:true});}
+function translateInterface(root=document.body){
+ if(root.nodeType===1){
+  const options=root.matches('option:not([value])')?[root]:root.querySelectorAll('option:not([value])');
+  options.forEach(option=>option.setAttribute('value',option.textContent));
+ }
+ function translateNode(node){
+  if(!node.parentElement||node.parentElement.closest('script,style,textarea,.answer,[data-original-content]'))return;
+  const old=originals.get(node),current=node.textContent;
   const source=old&&current===old.output?old.source:current;
-  const key=source.trim();const translated=preferences.language==='en'?translateText(key):key;
+  const key=source.trim(),translated=preferences.language==='en'?translateText(key):key;
   const output=source.replace(key,translated);
   originals.set(node,{source,output});if(current!==output)node.textContent=output;
  }
+ if(root.nodeType===3){translateNode(root);return;}
+ if(root.nodeType!==1)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+ while(node=walker.nextNode())translateNode(node);
 }
 function applyPreferences(){
  document.documentElement.lang=preferences.language;
@@ -43,7 +62,7 @@ function applyPreferences(){
  document.documentElement.dataset.textSize=preferences.textSize;
  translateInterface();
 }
-new MutationObserver(()=>translateInterface()).observe(document.body,{subtree:true,childList:true,characterData:true});
+observeTranslations();
 applyPreferences();
 async function userConfig(){
  app.innerHTML=heading('Preferências pessoais','Configurações','Personalize a interface neste navegador. Os parâmetros do experimento são gerenciados pela administração.')+`<section class="card preferences-card"><h2>Idioma e aparência</h2><form id="preferences-form"><div class="grid two"><label>Idioma da interface<select name="language"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></label><label>Tema<select name="theme"><option value="light">Branco</option><option value="dark">Escuro</option></select></label><label>Tamanho do texto<select name="textSize"><option value="normal">Padrão</option><option value="large">Ampliado</option></select></label></div><div class="actions"><button class="primary">Salvar preferências</button><button type="button" id="preferences-reset">Restaurar padrão</button></div><p class="note">Suas preferências ficam salvas somente neste navegador. Perguntas, respostas e documentos permanecem no idioma original.</p></form></section>`;

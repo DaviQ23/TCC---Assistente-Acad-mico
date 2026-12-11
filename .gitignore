@@ -53,3 +53,13 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+
+# Distribuição do aplicativo (não publicar pesos, runtime ou dados locais)
+/dist/
+/build/
+/resources/
+/engine/
+/runtime/
+
+# Modelos locais do Ollama
+/.ollama-models/

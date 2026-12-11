@@ -6,6 +6,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import sqlite3
+from contextvars import ContextVar
+from . import vector_cache
 
 _active_pids = set()
 _active_lock = threading.Lock()
@@ -20,7 +23,7 @@ ENCODER_REVISION = "minilm-token-windows-v2-isolated-cpu"
 class EmbeddingError(RuntimeError):
     pass
 
-def encode(texts, model_name):
+def _encode_uncached(texts, model_name):
     import numpy as np
     if not texts:
         raise ValueError("Não há texto para gerar embeddings")
@@ -41,6 +44,7 @@ def encode(texts, model_name):
                 [sys.executable, "-X", "faulthandler", str(Path(__file__).with_name("embedding_worker.py")),
                  str(source), str(output), str(error)],
                 env=env,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" and env.get("ACADEMIC_APP_VERSION") else 0,
             ) as worker:
                 with _active_lock:
                     _active_pids.add(worker.pid)
@@ -69,3 +73,34 @@ def encode(texts, model_name):
         if vectors.ndim != 2 or len(vectors) != len(texts) or not np.isfinite(vectors).all():
             raise EmbeddingError("O encoder produziu vetores inválidos; o índice não foi atualizado")
         return vectors.astype("float32", copy=False)
+
+_stats = ContextVar('embedding_stats', default=None)
+
+def last_stats():
+    return dict(_stats.get() or {})
+
+def encode(texts, model_name, use_cache=True):
+    import numpy as np
+    if not texts:
+        raise ValueError("Não há texto para gerar embeddings")
+    cache_keys = vector_cache.keys(texts, model_name, ENCODER_REVISION) if use_cache else None
+    cache_error=False
+    try:found=vector_cache.read(cache_keys) if cache_keys else {}
+    except (sqlite3.Error,OSError):found={};cache_error=True
+    if model_name=='sentence-transformers/all-MiniLM-L6-v2':
+        found={key:vector for key,vector in found.items() if len(vector)==384}
+    # Mesmos textos dentro de um lote são codificados uma única vez.
+    unique = list(dict.fromkeys(texts))
+    key_by_text = dict(zip(texts, cache_keys)) if cache_keys else {}
+    missing = [text for text in unique if key_by_text.get(text) not in found]
+    computed = _encode_uncached(missing, model_name) if missing else None
+    vectors = {text:found[key_by_text[text]] for text in unique if key_by_text.get(text) in found}
+    if missing:
+        vectors.update(zip(missing, computed))
+        if cache_keys:
+            try:vector_cache.write((key_by_text[text], vectors[text]) for text in missing)
+            except (sqlite3.Error,OSError):cache_error=True
+    hits = sum(key_by_text.get(text) in found for text in texts)
+    _stats.set({'embedding_cache_hits':hits,'embedding_cache_misses':len(missing),
+                'embedding_cache_error':cache_error,'embedding_cache_enabled':bool(use_cache),'embedding_cache_snapshot_known':bool(cache_keys)})
+    return np.stack([vectors[text] for text in texts]).astype('float32', copy=False)

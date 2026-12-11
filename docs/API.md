@@ -18,13 +18,19 @@ Não há cadastro público, tokens administrativos no JavaScript ou senha padrã
 
 | Método e rota | Acesso | Descrição |
 | --- | --- | --- |
+| `GET /resources` | Administração | Consumo atual de RAM/CPU por componente e do computador; leituras compartilhadas no máximo uma vez por segundo, sem persistência. |
 | `GET /status` | Público | Ollama, modelo, documentos, estado do índice e ocupação. |
 | `GET /documents` | Público | Lista metadados dos documentos. |
 | `POST /documents/upload` | Público | Upload multipart com campo `file`. |
-| `POST /documents/process` | Público | Reprocessa todo o corpus e cria índice. |
+| `POST /documents/process` | Público | Processa o corpus; reutiliza índice inalterado. `?force=true` força a reconstrução. |
 | `DELETE /documents/{id}` | Público | Remove PDF e metadados; é necessário reprocessar o índice. |
-| `POST /experiment` | Público | Executa e registra uma pergunta; resposta com campos conforme a sessão. |
+| `POST /experiment` | Público | Executa e registra uma pergunta; resposta completa ao final, com campos conforme a sessão. |
+| `POST /experiment/stream` | Público | Mesmo corpo; fluxo NDJSON de texto e registro final, conforme a sessão. |
+| `GET /history/page?offset=0&limit=10&search=&mode=` | Público | Até 50 resumos por página, total e busca nas perguntas/respostas. |
+| `GET /history/{id}` | Público | Resposta/fontes de uma execução; campos técnicos somente se a sessão for administrativa. |
 | `GET /history` | Público | Registros com pergunta, resposta, modelo, modo, data e fontes; sem métricas privadas. |
+| `GET /experiments/{id}` | Administrador | Detalhe completo de uma execução. |
+| `GET /results/summary` | Administrador | Projeções sem respostas/prompts/fontes para tabela e gráficos. |
 | `GET /experiments` | Administrador | Execuções completas, incluindo avaliações. |
 | `GET /results` | Administrador | Mesmos registros completos para análise. |
 | `DELETE /experiments/{id}` | Administrador | Exclui execução e avaliação associada. |
@@ -53,9 +59,18 @@ Não há cadastro público, tokens administrativos no JavaScript ou senha padrã
 
 `mode`: `com_rag` ou `sem_rag`. `connectivity`: `preparation`, `limited` ou `offline`. Perguntas têm de 5 a 6000 caracteres. Para comparar as duas condições, mantenha pergunta/parâmetros e reutilize o `pair_id`, alterando o modo.
 
-A execução é síncrona: a resposta HTTP chega após a geração completa. O backend lê o stream do Ollama para medir o primeiro fragmento, mas não transmite tokens ao navegador durante a geração.
+`POST /experiment` mantém a resposta única ao final para compatibilidade. A interface usa `POST /experiment/stream`, que retorna linhas JSON:
 
-A execução salva os dados completos independentemente do papel do usuário. Visitantes recebem apenas os campos públicos na resposta da API. O endpoint `/history` permanece sanitizado inclusive se chamado por administrador; o frontend administrativo usa `/experiments`.
+```json
+{"type":"token","text":"Trecho de resposta"}
+{"type":"result","record":{"id":"...","answer":"..."}}
+```
+
+O exemplo omite os demais campos. A linha `result` aparece somente após conclusão e persistência. Em falha, uma linha `error` traz `detail`; o status HTTP já pode ter sido enviado como 200, então o cliente deve verificar o tipo dos eventos. Texto parcial não é resultado concluído. A fila tem capacidade limitada, e desconexão interrompe a geração na próxima observação do callback; uma recuperação de embeddings já iniciada pode terminar antes dessa observação.
+
+A busca paginada mantém o frontend sem baixar toda a coleta. `/history` e `/experiments` preservam listas completas por compatibilidade, mas não são usados para a navegação nova. O CSV também é entregue progressivamente.
+
+A execução salva os dados completos independentemente do papel do usuário. Visitantes recebem apenas os campos públicos na resposta da API. O endpoint `/history` permanece sanitizado inclusive se chamado por administrador; o frontend administrativo carrega resumos e solicita os detalhes por ID.
 
 ## Avaliar uma resposta
 
@@ -86,3 +101,12 @@ As notas acima apenas ilustram o formato de uma requisição; não são resultad
 - `503`: indisponibilidade local, erro de embeddings ou administração ainda não configurada no login.
 
 A aplicação permite hosts locais e origens de escrita `http://localhost:8000` e `http://127.0.0.1:8000`. Alterar endereço/porta requer revisar essas regras. Não desabilite as verificações apenas para publicar na internet.
+
+
+Os parâmetros novos de `/config` são `embedding_cache` (booleano), `ollama_keep_alive_seconds` (0–1800), `num_thread` (0–64; 0 preserva a decisão do Ollama) e `num_batch` (16–512). Consulte [OTIMIZACAO.md](OTIMIZACAO.md) antes de misturar coletas de versões distintas.
+
+## Consumo atual
+
+`GET /api/resources` exige autenticação antes de coletar dados. Retorna `groups` (backend, encoder, ollama e launcher), RSS em MiB, CPU normalizada pela quantidade de processadores lógicos, dados globais em `system`, horário da leitura e indicadores de leitura parcial. `null` representa CPU sem duas amostras válidas ou leitura indisponível; zero é utilizado para grupo comprovadamente sem processos. PIDs reutilizados não herdam o histórico de CPU. Depois de mais de 10 segundos sem amostrar, a CPU aguarda uma nova linha de base.
+
+A interface consulta a cada dois segundos, somente nas configurações técnicas visíveis. O monitor não cria thread de coleta permanente nem salva dados. Os nomes Ollama são identificados entre todas as instâncias locais; a soma RSS pode incluir páginas compartilhadas. Não inclui navegador nem medição de GPU. O iniciador só é incluído quando é o processo pai identificado como `desktop.launcher`. Essas leituras são distintas dos picos por experimento.

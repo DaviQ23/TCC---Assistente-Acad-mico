@@ -1,0 +1,24 @@
+{
+  "platform_tested": "macOS Apple Silicon",
+  "python_tested": "3.11.16",
+  "automated_tests_passed": 40,
+  "technical_smoke": {
+    "private_ollama_connected": true,
+    "encoder_real_inference_validated": true,
+    "existing_port_conflict_detected": true,
+    "existing_backend_preserved": true,
+    "private_engine_stopped_after_test": true,
+    "temporary_study_data": true,
+    "model_reused_for_smoke_only": "llama3.2:3b"
+  },
+  "pending": [
+    "Windows installer compilation",
+    "Windows Python 3.13 and native wheel compatibility",
+    "Installation on a clean Windows account",
+    "Physical network disconnection test of installed application",
+    "Measurements on limited hardware",
+    "Quality evaluation of llama3.2:1b",
+    "macOS standalone bundle and signing"
+  ],
+  "note": "Technical verification only. No student experiment or model quality result is represented here."
+}
